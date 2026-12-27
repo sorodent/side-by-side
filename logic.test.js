@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ago, boardPeople, canJoin, capture, dueLabel, esc, formatTime, goalOwner, parseTime, parseYouTube, shortLink, sortVideos, splitLinks, stepsOf, videoGroup, videoUrl, watcherOf } from './logic.js';
+import { ago, boardPeople, canJoin, capture, dueLabel, esc, formatTime, goalOwner, parseTime, parseYouTube, promptsOf, shortLink, sortVideos, splitLinks, stepsOf, videoGroup, videoUrl, watcherOf } from './logic.js';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -100,6 +100,12 @@ test('half-watched videos come first, then newest', () => {
 test('removed steps are skipped and the rest keep their order', () => {
   assert.deepEqual(stepsOf({ steps: { x: { t: 'B', o: 2 }, y: null, z: { t: 'A', o: 1 } } }).map(s => s.t), ['A', 'B']);
   assert.deepEqual(stepsOf({}), []);
+});
+
+test('a goal shows only the prompts it has, learning first', () => {
+  assert.deepEqual(promptsOf({ check: ' Review it ', learn: 'Teach me' }).map(p => [p.key, p.text]), [['learn', 'Teach me'], ['check', 'Review it']]);
+  assert.deepEqual(promptsOf({ learn: '  ', check: null }), []);
+  assert.deepEqual(promptsOf({}), []);
 });
 
 test('due dates use the local calendar day', () => {

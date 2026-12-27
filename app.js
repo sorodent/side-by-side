@@ -1,4 +1,4 @@
-import { ago, boardPeople, canJoin, capture, dueLabel, esc, formatTime, goalOwner, parseTime, shortLink, sortVideos, splitLinks, stepsOf, videoGroup, videoUrl, watcherOf, watchOf } from './logic.js';
+import { ago, boardPeople, canJoin, capture, dueLabel, esc, formatTime, goalOwner, parseTime, promptsOf, shortLink, sortVideos, splitLinks, stepsOf, videoGroup, videoUrl, watcherOf, watchOf } from './logic.js';
 
 const $ = id => document.getElementById(id);
 const STATES = { todo: 'To watch', watching: 'Watching', done: 'Finished' };
@@ -136,10 +136,11 @@ function goalRow(g, unfold) {
     <summary id="fold-goals-${g.id}" data-fold="goals-${g.id}"><h3>${esc(g.title)}</h3>${steps.length ? `<span class="meta">${done.length}/${steps.length}</span>` : ''}${due ? `<span class="meta due ${due.late ? 'late' : ''}">${esc(due.text)}</span>` : ''}</summary>
     ${g.owner === 'other' ? `<p class="meta">Set by ${g.by === me ? 'you' : esc(nameOf(g.by))}</p>` : ''}
     ${g.about ? `<p class="text">${linked(g.about)}</p>` : ''}
+    ${promptsOf(g).map(({ key, label, text }) => `<div class="prompt"><details ${ui.open[`${key}-${g.id}`] ? 'open' : ''}><summary id="fold-${key}-${g.id}" data-fold="${key}-${g.id}">${label}</summary><p class="text">${esc(text)}</p></details>${button('copy', g.id, 'Copy prompt', `data-prompt="${key}" aria-label="Copy prompt: ${label}"`, `${key}-${g.id}`)}</div>`).join('')}
     ${steps.length ? `<div class="track" aria-hidden="true">${done.map(s => `<i style="width:${100 / steps.length}%;--c:var(--${slot(s.by)})"></i>`).join('')}</div><p class="meta">${done.length} of ${steps.length} steps done</p>` : ''}
     ${g.doneAt ? '' : steps.map(s => `<div class="step ${s.by ? 'done' : ''}" ${s.by ? `style="--c:var(--${slot(s.by)})"` : ''}>
       <label><input type="checkbox" id="tick-${g.id}-${esc(s.id)}" data-goal="${g.id}" data-step="${esc(s.id)}" ${s.by ? 'checked' : ''} ${lock}><span>${linked(s.t)}</span></label>
-      ${open ? button('unstep', g.id, '×', `class="needs-edit" data-step="${esc(s.id)}" aria-label="Remove step: ${esc(s.t)}"`) : ''}</div>`).join('')}
+      ${open ? button('unstep', g.id, '×', `class="needs-edit" data-step="${esc(s.id)}" aria-label="Remove step: ${esc(s.t)}"`, `${g.id}-${esc(s.id)}`) : ''}</div>`).join('')}
     ${open && !g.doneAt ? `<form class="newstep needs-edit" data-newstep="${g.id}"><input id="${stepId}" maxlength="140" autocomplete="off" placeholder="Add a step" aria-label="Add a step" value="${draft(stepId)}"><button>Add</button></form>` : ''}
     ${open ? acts('goals', g.id, doer ? button('finish', g.id, g.doneAt ? 'Reopen' : 'Mark goal done') : '') : ''}
   </details></article>`;
@@ -244,7 +245,7 @@ function showTab() {
 const FORMS = {
   videos: ['Edit video', v => [['title', 'Title', v.title], ['why', 'Why watch it (optional)', v.why]]],
   notes: ['Edit note', n => [['text', 'Text', n.text, 'area']]],
-  goals: ['Edit goal', g => [['title', 'Goal', g.title], ['about', 'Details (optional)', g.about, 'area'], ['due', 'Due date (optional)', g.due, 'date']]],
+  goals: ['Edit goal', g => [['title', 'Goal', g.title], ['about', 'Details (optional)', g.about, 'area'], ['learn', 'AI prompt to learn this (optional)', g.learn, 'area'], ['check', 'AI prompt to check the work (optional)', g.check, 'area'], ['due', 'Due date (optional)', g.due, 'date']]],
 };
 
 function openEdit(kind, id) {
@@ -292,8 +293,10 @@ const actions = {
     const { kind } = el.dataset, { id: _, ...body } = data[kind].find(x => x.id === id);
     if (await save(`${kind}/${id}`, ref => ref.delete())) toast('Deleted.', () => save(`${kind}/${id}`, ref => ref.set(body)));
   },
-  async copy(id) {
-    try { await navigator.clipboard.writeText(data.notes.find(n => n.id === id).text); toast('Copied.'); }
+  async copy(id, el) {
+    const { prompt } = el.dataset;
+    const text = prompt ? data.goals.find(g => g.id === id)[prompt] : data.notes.find(n => n.id === id).text;
+    try { await navigator.clipboard.writeText(text); toast(prompt ? 'Copied. Paste it into your AI chat.' : 'Copied.'); }
     catch { toast('Copying was blocked. Select the text instead.'); }
   },
 };

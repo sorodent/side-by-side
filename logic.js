@@ -97,6 +97,10 @@ export function sortVideos(videos, ids) {
 export const stepsOf = goal => Object.entries(goal.steps ?? {})
   .filter(([, s]) => s).map(([id, s]) => ({ id, ...s })).sort((a, b) => a.o - b.o);
 
+// Prompts the learner pastes into their own AI chat: one to learn the goal, one to check the work.
+export const promptsOf = goal => [['learn', 'Learn this with AI'], ['check', 'Check my work with AI']]
+  .map(([key, label]) => ({ key, label, text: goal[key]?.trim() })).filter(p => p.text);
+
 export function dueLabel(due, now = new Date()) {
   if (!due) return null;
   const [y, m, d] = due.split('-').map(Number);
