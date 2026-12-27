@@ -14,6 +14,42 @@ The mentor sets the path: what to learn, in what order, and what "done" means. A
 - **Links and notes.** Anything else you paste into the box at the top is kept here.
 - **Everywhere.** Search, edit, undo a delete, light and dark themes, and a phone layout.
 
+## Use it for any goal
+
+It suits anything one person can guide and another can practise: passing an exam, learning an instrument or a language, getting fit, a first coding project, a career change.
+
+To set up a path:
+
+1. Add one goal for each stage, in order, and set it for the other person. Three to eight stages is plenty.
+2. In the details, say why the stage matters and finish with "Done when: …", so they can tell for themselves.
+3. Add steps that are things to do, not only things to read or watch.
+4. Share a video or two for each stage, and say why each is worth watching.
+5. Add the two AI prompts with **Edit**.
+
+These prompts are a starting point. Replace the words in brackets.
+
+**To learn it**
+
+```text
+Be my [subject] tutor. I am a complete beginner. Use plain words and short messages.
+Teach me [topic] one part at a time, and wait for my reply before you go on.
+After each part, ask me to explain it back or try it, and correct me.
+If you are not sure about a fact, say so.
+```
+
+**To check the work**
+
+```text
+Act as an experienced [role] who is mentoring me. My goal was: [what "done" means].
+Look at my work below. Tell me what is strong, what is weakest and why.
+Don't rewrite it for me. Ask me questions so I can fix it myself.
+
+My work:
+[paste here]
+```
+
+AI can be wrong, so the learner should check facts that matter, and the mentor should still look at the finished work.
+
 ## Run your own board
 
 Side by side is a [Claude](https://claude.ai) artifact. Claude provides the sign-in and the database, so there is no server to run and no API key to set. Opened anywhere else, the page loads but cannot save.
