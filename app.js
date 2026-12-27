@@ -89,8 +89,8 @@ function put(box, rows) {
   }
 }
 
-const button = (what, id, label, extra = '') => `<button type="button" id="${what}-${id}" data-do="${what}" data-id="${id}" ${extra}>${label}</button>`;
-const acts = (kind, id, more = '') => `<div class="acts needs-edit">${more}${button('edit', id, 'Edit', `data-kind="${kind}"`)}${button('delete', id, 'Delete', `data-kind="${kind}"`)}</div>`;
+const button = (what, id, label, extra = '', key = id) => `<button type="button" id="${what}-${key}" data-do="${what}" data-id="${id}" ${extra}>${label}</button>`;
+const acts = (kind, id, more = '') => `<div class="acts needs-edit">${more}${button('edit', id, 'Edit', `data-kind="${kind}"`, `${kind}-${id}`)}${button('delete', id, 'Delete', `data-kind="${kind}"`, `${kind}-${id}`)}</div>`;
 
 function mark(states) {
   const together = states[0] === 'done' && states[1] === 'done';
@@ -132,8 +132,8 @@ function goalRow(g, unfold) {
   const doer = owner === 'both' || owner === me, open = doer || g.by === me;
   const due = g.doneAt ? null : dueLabel(g.due), stepId = `step-${g.id}`;
   const lock = doer && canWrite ? '' : 'disabled';
-  return `<article class="goal"><details ${ui.open[g.id] ?? unfold ? 'open' : ''}>
-    <summary id="fold-${g.id}" data-fold="${g.id}"><h3>${esc(g.title)}</h3>${steps.length ? `<span class="meta">${done.length}/${steps.length}</span>` : ''}${due ? `<span class="meta due ${due.late ? 'late' : ''}">${esc(due.text)}</span>` : ''}</summary>
+  return `<article class="goal"><details ${ui.open[`goals-${g.id}`] ?? unfold ? 'open' : ''}>
+    <summary id="fold-goals-${g.id}" data-fold="goals-${g.id}"><h3>${esc(g.title)}</h3>${steps.length ? `<span class="meta">${done.length}/${steps.length}</span>` : ''}${due ? `<span class="meta due ${due.late ? 'late' : ''}">${esc(due.text)}</span>` : ''}</summary>
     ${g.owner === 'other' ? `<p class="meta">Set by ${g.by === me ? 'you' : esc(nameOf(g.by))}</p>` : ''}
     ${g.about ? `<p class="text">${linked(g.about)}</p>` : ''}
     ${steps.length ? `<div class="track" aria-hidden="true">${done.map(s => `<i style="width:${100 / steps.length}%;--c:var(--${slot(s.by)})"></i>`).join('')}</div><p class="meta">${done.length} of ${steps.length} steps done</p>` : ''}
@@ -148,7 +148,7 @@ function goalRow(g, unfold) {
 function noteRow(n) {
   const cut = n.text.length > 300 ? n.text.indexOf('\n') : -1;
   const text = cut < 1 ? `<p class="text">${linked(n.text)}</p>`
-    : `<details ${ui.open[n.id] ? 'open' : ''}><summary id="fold-${n.id}" data-fold="${n.id}">${esc(n.text.slice(0, cut))}</summary><p class="text">${linked(n.text.slice(cut).trim())}</p></details>`;
+    : `<details ${ui.open[`notes-${n.id}`] ? 'open' : ''}><summary id="fold-notes-${n.id}" data-fold="notes-${n.id}">${esc(n.text.slice(0, cut))}</summary><p class="text">${linked(n.text.slice(cut).trim())}</p></details>`;
   return `<article class="note">${text}<p class="meta">${esc(nameOf(n.by))}, ${esc(ago(n.at))}</p>${acts('notes', n.id, button('copy', n.id, 'Copy'))}</article>`;
 }
 
@@ -161,8 +161,8 @@ function drawVenn() {
   const left = uid => data.videos.filter(v => watcherOf(v, ids()) === uid && !isDone(v)).length;
   const finished = data.videos.filter(isDone).length;
   const side = (x, cx, fill) => {
-    const size = x.name.length > 8 ? 15 : 21, waiting = x.id === 'other';
-    return `<g fill="${fill}"><text x="${cx}" y="84" font-size="${size}" font-weight="600">${esc(x.name)}</text><text x="${cx}" y="130" font-size="46" font-weight="700">${left(x.id)}</text><text x="${cx}" y="152" font-size="16">to watch</text>${waiting ? `<text x="${cx}" y="172" font-size="14">not joined yet</text>` : ''}</g>`;
+    const size = x.name.length > 8 ? 15 : 21;
+    return `<g fill="${fill}"><text x="${cx}" y="84" font-size="${size}" font-weight="600">${esc(x.name)}</text><text x="${cx}" y="130" font-size="46" font-weight="700">${left(x.id)}</text><text x="${cx}" y="152" font-size="16">to watch</text></g>`;
   };
   const html = `<svg viewBox="0 0 360 212" role="img" aria-label="${p ? `${esc(p.name)}: ${left(p.id)} to watch. ` : ''}${q ? `${esc(q.name)}: ${left(q.id)} to watch. Finished: ${finished}.` : `${esc(guest.name)}, not joined yet: ${left('other')} to watch.`}">
     ${p ? '<circle cx="120" cy="106" r="100" fill="var(--a)"/>' : '<circle cx="120" cy="106" r="99" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 7"/>'}
