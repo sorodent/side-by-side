@@ -68,13 +68,21 @@ export function capture(raw) {
 
 export const watchOf = (video, uid) => video.watch?.[uid]?.s ?? 'todo';
 
-export function videoGroup(video, me, partner) {
-  if (watchOf(video, me) !== 'done') return 'next';
-  return partner && watchOf(video, partner) !== 'done' ? 'waiting' : 'finished';
+// The person on the board who is not `uid`, or 'other' until they join.
+export const otherThan = (uid, ids) => ids.find(id => id !== uid) ?? 'other';
+
+// A video is for whoever did not add it.
+export const watcherOf = (video, ids) => otherThan(video.by, ids);
+
+export const goalOwner = (goal, ids) => goal.owner === 'other' ? otherThan(goal.by, ids) : goal.owner;
+
+export function videoGroup(video, me, ids) {
+  if (watchOf(video, watcherOf(video, ids)) === 'done') return 'finished';
+  return video.by === me ? 'sent' : 'next';
 }
 
-export function sortVideos(videos, me) {
-  const rank = v => ['watching', 'todo', 'done'].indexOf(watchOf(v, me));
+export function sortVideos(videos, ids) {
+  const rank = v => ['watching', 'todo', 'done'].indexOf(watchOf(v, watcherOf(v, ids)));
   return [...videos].sort((a, b) => rank(a) - rank(b) || b.at - a.at);
 }
 

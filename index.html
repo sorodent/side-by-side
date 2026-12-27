@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Side by side</title>
-<meta name="claude:search" content="A shared board for two people. Paste a YouTube link, web link or text into one box; mark each video as to watch, watching or finished per person, with the time you left off; and track goals together or individually with steps and due dates. Bold yellow header with two overlapping circles, one per person. Also: shared watchlist, link and notes board, goal tracker.">
+<meta name="claude:search" content="A shared board for two people. Paste a YouTube link, web link or text into one box; videos you add go to the other person, who marks them as to watch, watching or finished, with the time they left off; and track goals together, for yourself or for the other person, with steps and due dates. Bold yellow header with two overlapping circles, one per person. Also: shared watchlist, link and notes board, goal tracker.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gabarito:wght@600;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -60,7 +60,7 @@
         <label for="goal-title">New goal</label>
         <input id="goal-title" maxlength="140" required autocomplete="off" placeholder="What are you working on?">
         <div class="row">
-          <select id="goal-who" aria-label="Whose goal"><option value="both">Together</option><option value="me">Just me</option></select>
+          <select id="goal-who" aria-label="Whose goal"><option value="both">Together</option><option value="me">Just me</option><option value="other">The other person</option></select>
           <input id="goal-due" type="date" aria-label="Due date, optional">
           <button class="main">Add</button>
         </div>

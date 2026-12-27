@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ago, capture, dueLabel, esc, formatTime, parseTime, parseYouTube, sortVideos, splitLinks, stepsOf, videoGroup, videoUrl } from './logic.js';
+import { ago, capture, dueLabel, esc, formatTime, goalOwner, parseTime, parseYouTube, sortVideos, splitLinks, stepsOf, videoGroup, videoUrl, watcherOf } from './logic.js';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -52,21 +52,35 @@ test('splitLinks leaves sentence punctuation outside the link', () => {
   assert.deepEqual(splitLinks('https://a.test/w_(x)'), [{ url: 'https://a.test/w_(x)' }]);
 });
 
-test('a video moves from next to waiting to finished', () => {
-  const v = { watch: {} };
-  assert.equal(videoGroup(v, 'a', 'b'), 'next');
+test('a video is for the person who did not add it', () => {
+  const ids = ['a', 'b'], v = { by: 'a', watch: {} };
+  assert.equal(watcherOf(v, ids), 'b');
+  assert.equal(videoGroup(v, 'a', ids), 'sent');
+  assert.equal(videoGroup(v, 'b', ids), 'next');
+  v.watch.a = { s: 'done' };
+  assert.equal(videoGroup(v, 'b', ids), 'next');
   v.watch.b = { s: 'done' };
-  assert.equal(videoGroup(v, 'a', 'b'), 'next');
-  v.watch = { a: { s: 'done' }, b: { s: 'watching' } };
-  assert.equal(videoGroup(v, 'a', 'b'), 'waiting');
-  assert.equal(videoGroup(v, 'a', null), 'finished');
-  v.watch.b.s = 'done';
-  assert.equal(videoGroup(v, 'a', 'b'), 'finished');
+  assert.equal(videoGroup(v, 'a', ids), 'finished');
+  assert.equal(videoGroup(v, 'b', ids), 'finished');
+});
+
+test('a video shared before the other person joins waits for them', () => {
+  const v = { by: 'a', watch: { a: { s: 'done' } } };
+  assert.equal(watcherOf(v, ['a']), 'other');
+  assert.equal(videoGroup(v, 'a', ['a']), 'sent');
+});
+
+test('a goal set for the other person becomes theirs once they join', () => {
+  const g = { by: 'a', owner: 'other' };
+  assert.equal(goalOwner(g, ['a']), 'other');
+  assert.equal(goalOwner(g, ['a', 'b']), 'b');
+  assert.equal(goalOwner({ by: 'a', owner: 'both' }, ['a', 'b']), 'both');
+  assert.equal(goalOwner({ by: 'a', owner: 'a' }, ['a', 'b']), 'a');
 });
 
 test('half-watched videos come first, then newest', () => {
-  const list = [{ id: 1, at: 1 }, { id: 2, at: 3 }, { id: 3, at: 2, watch: { a: { s: 'watching' } } }];
-  assert.deepEqual(sortVideos(list, 'a').map(v => v.id), [3, 2, 1]);
+  const list = [{ id: 1, by: 'b', at: 1 }, { id: 2, by: 'b', at: 3 }, { id: 3, by: 'b', at: 2, watch: { a: { s: 'watching' } } }];
+  assert.deepEqual(sortVideos(list, ['a', 'b']).map(v => v.id), [3, 2, 1]);
 });
 
 test('removed steps are skipped and the rest keep their order', () => {

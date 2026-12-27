@@ -81,6 +81,7 @@ article { padding-block: 16px; border-top: 1.5px solid var(--line) }
 .seg button[aria-pressed=true] { background: var(--me); color: var(--on-me) }
 .pos { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 500; font-size: 15px; white-space: nowrap }
 .pos input { width: 92px }
+.theirs { margin-top: 6px; font-weight: 600 }
 .a { --me: var(--a); --on-me: #2a1140 }
 .b { --me: var(--b); --on-me: #fff }
 
