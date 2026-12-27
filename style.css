@@ -90,8 +90,11 @@ article { padding-block: 16px; border-top: 1.5px solid var(--line) }
 #goal select, #goal input[type=date] { flex: 1 1 130px; width: auto }
 .group { margin-top: 14px; display: flex; align-items: center; gap: 8px }
 .group::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--dot) }
-.goal { border: 0; padding-block: 12px }
-.goal header { background: none; display: flex; justify-content: space-between; gap: 12px; align-items: baseline }
+.goal { padding-block: 4px }
+.goal summary h3 { flex: 1 }
+.goal summary { column-gap: 12px; font-weight: 400 }
+.goal { border-top: 1px solid var(--line) }
+.group + .goal { border: 0 }
 .goal h3 { overflow-wrap: anywhere }
 .late { color: var(--late); font-weight: 600 }
 .due { white-space: nowrap }
@@ -103,9 +106,12 @@ article { padding-block: 16px; border-top: 1.5px solid var(--line) }
 .step.done span { text-decoration: line-through; color: var(--soft) }
 .step button { padding: 0; width: 44px; color: var(--soft); font-size: 20px; font-weight: 400 }
 .newstep { display: flex; gap: 8px; margin-top: 4px }
-details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600 }
+summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; list-style: none }
+summary::-webkit-details-marker { display: none }
+summary::before { content: ''; flex: none; width: 8px; height: 8px; margin: 0 6px 0 2px; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(-45deg) }
+[open] > summary::before { transform: rotate(45deg) }
 
-.note p.text { white-space: pre-wrap; overflow-wrap: anywhere }
+.text { white-space: pre-wrap; overflow-wrap: anywhere }
 .note .meta { margin-top: 8px }
 
 .readonly .needs-edit { display: none !important }

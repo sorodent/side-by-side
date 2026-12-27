@@ -1,4 +1,4 @@
-import { ago, capture, dueLabel, esc, formatTime, goalOwner, parseTime, sortVideos, splitLinks, stepsOf, videoGroup, videoUrl, watcherOf, watchOf } from './logic.js';
+import { ago, boardPeople, canJoin, capture, dueLabel, esc, formatTime, goalOwner, parseTime, shortLink, sortVideos, splitLinks, stepsOf, videoGroup, videoUrl, watcherOf, watchOf } from './logic.js';
 
 const $ = id => document.getElementById(id);
 const STATES = { todo: 'To watch', watching: 'Watching', done: 'Finished' };
@@ -8,12 +8,12 @@ const TABS = ['watch', 'goals', 'notes'];
 const data = Object.fromEntries(KINDS.map(k => [k, []]));
 const confirmed = new Set();
 let db, me, canWrite = true, failed = false, slow = false;
-let ui = { filter: null, drafts: {}, edit: null, showDone: false };
+let ui = { filter: null, drafts: {}, edit: null, open: {} };
 let undo = null, toastTimer;
 
 /* ---------- people ---------- */
 
-const people = () => [...data.people].sort((x, y) => x.joined - y.joined).slice(0, 2);
+const people = () => boardPeople(data.people);
 const ids = () => people().map(p => p.id);
 const joined = () => people().some(p => p.id === me);
 const partner = () => people().find(p => p.id !== me);
@@ -108,7 +108,7 @@ function mark(states) {
 function videoRow(v) {
   const who = watcherOf(v, ids()), state = watchOf(v, who), pos = v.watch?.[who]?.pos;
   const yours = who === me, posId = `pos-${v.id}`;
-  const progress = who === 'other' ? 'Waiting for the other person to join' : `${nameOf(who)}: ${STATES[state].toLowerCase()}${state === 'watching' && pos ? `, at ${formatTime(pos)}` : ''}`;
+  const progress = who === 'other' ? `Waiting for ${partner()?.name ?? 'the other person'} to join` : `${nameOf(who)}: ${STATES[state].toLowerCase()}${state === 'watching' && pos ? `, at ${formatTime(pos)}` : ''}`;
   return `<article class="video">
     ${mark(slot(v.by) === 'a' ? ['done', state] : [state, 'done'])}
     <div>
@@ -124,45 +124,51 @@ function videoRow(v) {
   </article>`;
 }
 
-function goalRow(g) {
+const linked = text => splitLinks(text).map(p => p.url?.startsWith('https://')
+  ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(shortLink(p.url))}</a>` : esc(p.url ?? p.text)).join('');
+
+function goalRow(g, unfold) {
   const steps = stepsOf(g), done = steps.filter(s => s.by), owner = goalOwner(g, ids());
   const doer = owner === 'both' || owner === me, open = doer || g.by === me;
   const due = g.doneAt ? null : dueLabel(g.due), stepId = `step-${g.id}`;
   const lock = doer && canWrite ? '' : 'disabled';
-  return `<article class="goal">
-    <header><h3>${esc(g.title)}</h3>${due ? `<span class="meta due ${due.late ? 'late' : ''}">${esc(due.text)}</span>` : ''}</header>
+  return `<article class="goal"><details ${ui.open[g.id] ?? unfold ? 'open' : ''}>
+    <summary id="fold-${g.id}" data-fold="${g.id}"><h3>${esc(g.title)}</h3>${steps.length ? `<span class="meta">${done.length}/${steps.length}</span>` : ''}${due ? `<span class="meta due ${due.late ? 'late' : ''}">${esc(due.text)}</span>` : ''}</summary>
     ${g.owner === 'other' ? `<p class="meta">Set by ${g.by === me ? 'you' : esc(nameOf(g.by))}</p>` : ''}
+    ${g.about ? `<p class="text">${linked(g.about)}</p>` : ''}
     ${steps.length ? `<div class="track" aria-hidden="true">${done.map(s => `<i style="width:${100 / steps.length}%;--c:var(--${slot(s.by)})"></i>`).join('')}</div><p class="meta">${done.length} of ${steps.length} steps done</p>` : ''}
     ${g.doneAt ? '' : steps.map(s => `<div class="step ${s.by ? 'done' : ''}" ${s.by ? `style="--c:var(--${slot(s.by)})"` : ''}>
-      <label><input type="checkbox" id="tick-${g.id}-${esc(s.id)}" data-goal="${g.id}" data-step="${esc(s.id)}" ${s.by ? 'checked' : ''} ${lock}><span>${esc(s.t)}</span></label>
+      <label><input type="checkbox" id="tick-${g.id}-${esc(s.id)}" data-goal="${g.id}" data-step="${esc(s.id)}" ${s.by ? 'checked' : ''} ${lock}><span>${linked(s.t)}</span></label>
       ${open ? button('unstep', g.id, '×', `class="needs-edit" data-step="${esc(s.id)}" aria-label="Remove step: ${esc(s.t)}"`) : ''}</div>`).join('')}
     ${open && !g.doneAt ? `<form class="newstep needs-edit" data-newstep="${g.id}"><input id="${stepId}" maxlength="140" autocomplete="off" placeholder="Add a step" aria-label="Add a step" value="${draft(stepId)}"><button>Add</button></form>` : ''}
     ${open ? acts('goals', g.id, doer ? button('finish', g.id, g.doneAt ? 'Reopen' : 'Mark goal done') : '') : ''}
-  </article>`;
+  </details></article>`;
 }
 
 function noteRow(n) {
-  const text = splitLinks(n.text).map(p => p.url?.startsWith('https://')
-    ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a>` : esc(p.url ?? p.text)).join('');
-  return `<article class="note"><p class="text">${text}</p><p class="meta">${esc(nameOf(n.by))}, ${esc(ago(n.at))}</p>${acts('notes', n.id, button('copy', n.id, 'Copy'))}</article>`;
+  const cut = n.text.length > 300 ? n.text.indexOf('\n') : -1;
+  const text = cut < 1 ? `<p class="text">${linked(n.text)}</p>`
+    : `<details ${ui.open[n.id] ? 'open' : ''}><summary id="fold-${n.id}" data-fold="${n.id}">${esc(n.text.slice(0, cut))}</summary><p class="text">${linked(n.text.slice(cut).trim())}</p></details>`;
+  return `<article class="note">${text}<p class="meta">${esc(nameOf(n.by))}, ${esc(ago(n.at))}</p>${acts('notes', n.id, button('copy', n.id, 'Copy'))}</article>`;
 }
 
 const empty = text => [['empty', `<p class="empty">${esc(text)}</p>`]];
 
 function drawVenn() {
-  const [p, q] = people();
+  const [p, second] = people(), q = second?.id === 'other' ? null : second;
+  const guest = second ?? { id: 'other', name: 'Second person' };
   const isDone = v => watchOf(v, watcherOf(v, ids())) === 'done';
   const left = uid => data.videos.filter(v => watcherOf(v, ids()) === uid && !isDone(v)).length;
   const finished = data.videos.filter(isDone).length;
   const side = (x, cx, fill) => {
-    const size = x.name.length > 8 ? 15 : 21;
-    return `<g fill="${fill}"><text x="${cx}" y="84" font-size="${size}" font-weight="600">${esc(x.name)}</text><text x="${cx}" y="130" font-size="46" font-weight="700">${left(x.id)}</text><text x="${cx}" y="152" font-size="16">to watch</text></g>`;
+    const size = x.name.length > 8 ? 15 : 21, waiting = x.id === 'other';
+    return `<g fill="${fill}"><text x="${cx}" y="84" font-size="${size}" font-weight="600">${esc(x.name)}</text><text x="${cx}" y="130" font-size="46" font-weight="700">${left(x.id)}</text><text x="${cx}" y="152" font-size="16">to watch</text>${waiting ? `<text x="${cx}" y="172" font-size="14">not joined yet</text>` : ''}</g>`;
   };
-  const html = `<svg viewBox="0 0 360 212" role="img" aria-label="${p ? `${esc(p.name)}: ${left(p.id)} to watch. ` : ''}${q ? `${esc(q.name)}: ${left(q.id)} to watch. Finished: ${finished}.` : `Second person, not joined yet: ${left('other')} to watch.`}">
+  const html = `<svg viewBox="0 0 360 212" role="img" aria-label="${p ? `${esc(p.name)}: ${left(p.id)} to watch. ` : ''}${q ? `${esc(q.name)}: ${left(q.id)} to watch. Finished: ${finished}.` : `${esc(guest.name)}, not joined yet: ${left('other')} to watch.`}">
     ${p ? '<circle cx="120" cy="106" r="100" fill="var(--a)"/>' : '<circle cx="120" cy="106" r="99" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 7"/>'}
     ${q ? '<circle cx="240" cy="106" r="100" fill="var(--b)"/><path d="M180 26A100 100 0 0 1 180 186A100 100 0 0 1 180 26" fill="var(--both)"/>' : '<circle cx="240" cy="106" r="99" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 7"/>'}
     ${p ? side(p, 78, '#2a1140') : ''}
-    ${q ? `${side(q, 282, '#fff')}<g fill="#ffcf33"><text x="180" y="112" font-size="40" font-weight="700">${finished}</text><text x="180" y="132" font-size="14">finished</text></g>` : side({ id: 'other', name: 'Not joined yet' }, 282, 'var(--ink)')}
+    ${q ? `${side(q, 282, '#fff')}<g fill="#ffcf33"><text x="180" y="112" font-size="40" font-weight="700">${finished}</text><text x="180" y="132" font-size="14">finished</text></g>` : side(guest, 282, 'var(--ink)')}
   </svg>`;
   if ($('venn').html !== html) $('venn').innerHTML = $('venn').html = html;
 }
@@ -171,8 +177,9 @@ function status() {
   if (failed) return 'This board is not available here. Open it on claude.ai while signed in, then reload.';
   if (confirmed.size < KINDS.length) return slow ? 'Still connecting. What you see may be out of date.' : 'Opening your board…';
   if (!canWrite) return 'You can look but not change anything. Ask the owner to share this with you as an Editor.';
-  if (!joined()) return data.people.length < 2 ? '' : 'Two people already share this board, so you can only look.';
-  return partner() ? '' : 'Only you are here so far. Use Share to invite the other person as an Editor.';
+  if (!joined()) return canJoin(data.people) ? '' : 'Two people already share this board, so you can only look.';
+  const pal = partner();
+  return pal && pal.id !== 'other' ? '' : `Only you are here so far. Use Share to invite ${pal?.name ?? 'the other person'} as an Editor.`;
 }
 
 function draw() {
@@ -180,7 +187,9 @@ function draw() {
   const text = status();
   $('status').textContent = text;
   $('status').hidden = !text;
-  $('join').hidden = !(ready && canWrite && me && !joined() && data.people.length < 2);
+  $('join').hidden = !(ready && canWrite && me && !joined() && canJoin(data.people));
+  const invited = data.people.find(p => p.id === 'other');
+  if (invited && !$('join-name').defaultValue) $('join-name').defaultValue = invited.name;
   $('add').hidden = !member;
   $('board').hidden = !people().length;
   document.body.classList.toggle('readonly', !member);
@@ -199,16 +208,16 @@ function draw() {
   put($('videos'), shown.length ? shown.map(v => [v.id, videoRow(v)]) : empty(
     find ? 'No videos match your search.' : ui.filter === 'next' ? `Nothing for you to watch. Videos ${pal?.name ?? 'the other person'} shares show up here.` : ui.filter === 'sent' ? 'Paste a YouTube link in the box at the top to share it. Words you type beside the link become its title.' : 'Nothing here yet.'));
 
-  const goals = data.goals.filter(g => hit(g.title, ...stepsOf(g).map(s => s.t))).sort((x, y) => (x.due || '9999').localeCompare(y.due || '9999') || x.at - y.at);
+  const goals = data.goals.filter(g => hit(g.title, g.about, ...stepsOf(g).map(s => s.t))).sort((x, y) => (x.due || '9999').localeCompare(y.due || '9999') || x.at - y.at);
   const active = goals.filter(g => !g.doneAt), finished = goals.filter(g => g.doneAt);
   const owners = [['both', 'Together', 'both'], ...people().map(p => [p.id, p.id === me ? 'You' : p.name, slot(p.id)]), ...(pal ? [] : [['other', 'The other person', 'b']])];
   const forThem = $('goal-who').options[2];
   if (pal && forThem.textContent !== pal.name) forThem.textContent = pal.name;
   const goalRows = owners.flatMap(([id, label, dot]) => {
     const list = active.filter(g => goalOwner(g, ids()) === id);
-    return list.length ? [[`h-${id}`, `<h3 class="group" style="--dot:${dot === 'both' ? 'linear-gradient(90deg,var(--a) 50%,var(--b) 50%)' : `var(--${dot})`}">${esc(label)}</h3>`], ...list.map(g => [g.id, goalRow(g)])] : [];
+    return list.length ? [[`h-${id}`, `<h3 class="group" style="--dot:${dot === 'both' ? 'linear-gradient(90deg,var(--a) 50%,var(--b) 50%)' : `var(--${dot})`}">${esc(label)}</h3>`], ...list.map((g, i) => [g.id, goalRow(g, find || i === 0)])] : [];
   });
-  if (finished.length) goalRows.push(['done', `<details ${ui.showDone ? 'open' : ''}><summary id="show-done">Finished goals (${finished.length})</summary>${finished.map(goalRow).join('')}</details>`]);
+  if (finished.length) goalRows.push(['done', `<details ${ui.open.done ? 'open' : ''}><summary id="fold-done" data-fold="done">Finished goals (${finished.length})</summary>${finished.map(g => goalRow(g, false)).join('')}</details>`]);
   put($('goals'), goalRows.length ? goalRows : empty(find ? 'No goals match your search.' : 'Add a goal for both of you, for yourself or for the other person, then break it into steps.'));
 
   const notes = data.notes.filter(n => hit(n.text)).sort((x, y) => y.at - x.at);
@@ -235,7 +244,7 @@ function showTab() {
 const FORMS = {
   videos: ['Edit video', v => [['title', 'Title', v.title], ['why', 'Why watch it (optional)', v.why]]],
   notes: ['Edit note', n => [['text', 'Text', n.text, 'area']]],
-  goals: ['Edit goal', g => [['title', 'Goal', g.title], ['due', 'Due date (optional)', g.due, 'date']]],
+  goals: ['Edit goal', g => [['title', 'Goal', g.title], ['about', 'Details (optional)', g.about, 'area'], ['due', 'Due date (optional)', g.due, 'date']]],
 };
 
 function openEdit(kind, id) {
@@ -314,7 +323,7 @@ const submits = {
   async 'edit-form'() {
     const { kind, id } = ui.edit, body = {};
     for (const [key] of FORMS[kind][1]({})) body[key] = $(`edit-${key}`).value.trim();
-    if (kind !== 'videos' && !(body.title ?? body.text)) return;
+    if (kind !== 'videos' && !(kind === 'goals' ? body.title : body.text)) return;
     if (await change(kind, id, body)) closeEdit();
   },
 };
@@ -324,6 +333,8 @@ const submits = {
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-do]');
   if (el) actions[el.dataset.do](el.dataset.id, el);
+  const fold = e.target.closest('[data-fold]');
+  if (fold) ui.open[fold.dataset.fold] = !fold.parentElement.open;
 });
 
 document.addEventListener('submit', async e => {
@@ -360,7 +371,6 @@ $('add-text').addEventListener('keydown', e => {
   $('add').requestSubmit();
 });
 $('edit').addEventListener('close', closeEdit);
-$('goals').addEventListener('toggle', e => { ui.showDone = e.target.open; }, true);
 addEventListener('hashchange', showTab);
 
 /* ---------- start ---------- */

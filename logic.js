@@ -68,6 +68,14 @@ export function capture(raw) {
 
 export const watchOf = (video, uid) => video.watch?.[uid]?.s ?? 'todo';
 
+// 'other' is a named stand-in for someone invited who has not joined; a real second person replaces it.
+export const boardPeople = list => [...list]
+  .sort((x, y) => (x.id === 'other') - (y.id === 'other') || x.joined - y.joined).slice(0, 2);
+
+export const canJoin = list => list.filter(p => p.id !== 'other').length < 2;
+
+export const shortLink = url => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+
 // The person on the board who is not `uid`, or 'other' until they join.
 export const otherThan = (uid, ids) => ids.find(id => id !== uid) ?? 'other';
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ago, capture, dueLabel, esc, formatTime, goalOwner, parseTime, parseYouTube, sortVideos, splitLinks, stepsOf, videoGroup, videoUrl, watcherOf } from './logic.js';
+import { ago, boardPeople, canJoin, capture, dueLabel, esc, formatTime, goalOwner, parseTime, parseYouTube, shortLink, sortVideos, splitLinks, stepsOf, videoGroup, videoUrl, watcherOf } from './logic.js';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -76,6 +76,20 @@ test('a goal set for the other person becomes theirs once they join', () => {
   assert.equal(goalOwner(g, ['a', 'b']), 'b');
   assert.equal(goalOwner({ by: 'a', owner: 'both' }, ['a', 'b']), 'both');
   assert.equal(goalOwner({ by: 'a', owner: 'a' }, ['a', 'b']), 'a');
+});
+
+test('an invited person holds the second place until someone joins', () => {
+  const a = { id: 'a', joined: 5 }, b = { id: 'b', joined: 9 }, invited = { id: 'other', name: 'Mia', joined: 0 };
+  assert.deepEqual(boardPeople([invited, a]), [a, invited]);
+  assert.equal(canJoin([invited, a]), true);
+  assert.deepEqual(boardPeople([b, invited, a]), [a, b]);
+  assert.equal(canJoin([b, invited, a]), false);
+  assert.equal(watcherOf({ by: 'a' }, boardPeople([invited, a]).map(p => p.id)), 'other');
+});
+
+test('shortLink drops only the noise', () => {
+  assert.equal(shortLink('https://www.sqlbolt.com/'), 'sqlbolt.com');
+  assert.equal(shortLink('https://a.test/x/y?z=1'), 'a.test/x/y?z=1');
 });
 
 test('half-watched videos come first, then newest', () => {
