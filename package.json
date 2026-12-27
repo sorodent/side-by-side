@@ -1,0 +1,6 @@
+{
+  "name": "side-by-side",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}

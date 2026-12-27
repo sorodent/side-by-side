@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Side by side</title>
+<meta name="claude:search" content="A shared board for two people. Paste a YouTube link, web link or text into one box; mark each video as to watch, watching or finished per person, with the time you left off; and track goals together or individually with steps and due dates. Bold yellow header with two overlapping circles, one per person. Also: shared watchlist, link and notes board, goal tracker.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gabarito:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-tab="watch">
+
+<header>
+  <div class="wrap top">
+    <div class="intro">
+      <h1>Side by side</h1>
+      <p id="status" role="status">Opening your board…</p>
+
+      <form id="join" hidden>
+        <label for="join-name">Your name on this board</label>
+        <div class="row">
+          <input id="join-name" maxlength="14" autocomplete="off" required>
+          <button class="main">Join</button>
+        </div>
+      </form>
+
+      <form id="add" hidden>
+        <label for="add-text">Paste a link or write a note</label>
+        <textarea id="add-text" rows="2" placeholder="YouTube link, article, or any text"></textarea>
+        <div class="row">
+          <p id="add-hint"></p>
+          <button class="main">Add</button>
+        </div>
+      </form>
+    </div>
+    <div id="venn"></div>
+  </div>
+</header>
+
+<main id="board" class="wrap" hidden>
+  <div class="bar">
+    <nav aria-label="Sections">
+      <a href="#watch">Watch <b id="n-watch"></b></a>
+      <a href="#goals">Goals <b id="n-goals"></b></a>
+      <a href="#notes">Notes <b id="n-notes"></b></a>
+    </nav>
+    <input id="search" type="search" placeholder="Search everything" aria-label="Search everything">
+  </div>
+
+  <div class="cols">
+    <section data-view="watch" aria-labelledby="h-watch">
+      <h2 id="h-watch">Watch</h2>
+      <div id="filters" class="chips" role="group" aria-label="Filter videos"></div>
+      <div id="videos"></div>
+    </section>
+
+    <section data-view="goals" aria-labelledby="h-goals">
+      <h2 id="h-goals">Goals</h2>
+      <form id="goal" class="needs-edit">
+        <label for="goal-title">New goal</label>
+        <input id="goal-title" maxlength="140" required autocomplete="off" placeholder="What are you working on?">
+        <div class="row">
+          <select id="goal-who" aria-label="Whose goal"><option value="both">Together</option><option value="me">Just me</option></select>
+          <input id="goal-due" type="date" aria-label="Due date, optional">
+          <button class="main">Add</button>
+        </div>
+      </form>
+      <div id="goals"></div>
+    </section>
+
+    <section data-view="notes" aria-labelledby="h-notes">
+      <h2 id="h-notes">Links and notes</h2>
+      <div id="notes"></div>
+    </section>
+  </div>
+</main>
+
+<dialog id="edit" aria-labelledby="edit-head">
+  <form id="edit-form">
+    <h2 id="edit-head"></h2>
+    <div id="edit-fields"></div>
+    <div class="row end">
+      <button type="button" data-do="cancel">Cancel</button>
+      <button class="main">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden><span></span><button type="button" data-do="undo">Undo</button></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
